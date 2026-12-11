@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Eye View · 녹내장 진행 예측 연구</title>
+  <meta name="description" content="Eye View의 안저 ROI 예측과 GRaPE 교차검증 비교를 보여주는 로컬 연구 데모">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="frame header-content">
+      <a class="brand" href="#top"><span class="brand-icon" aria-hidden="true"></span><span>Eye<span class="brand-accent">View</span></span></a>
+      <nav aria-label="페이지 탐색">
+        <a href="#cases">시험 사례</a>
+        <a class="nav-live" href="#live-roi">새 ROI 예측</a>
+        <a href="#results">전체 성능</a>
+        <a href="#design">연구 설계</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="intro">
+        <p class="eyebrow">GRaPE · 환자 단위 5-fold</p>
+        <h1 id="hero-title">첫 방문에서<br><em>이후 시야 진행을</em> 예측하다</h1>
+        <p>처음 얻은 안저사진과 시야검사로 위험 점수를 계산하고, 이후 추적 검사에서 확인한 진행 여부와 대조했습니다.</p>
+      </div>
+      <aside class="hero-stat" aria-label="최종 결합 모델 성능">
+        <div class="hero-stat-inner">
+          <span class="hero-label">최종 영상·시야 결합</span>
+          <strong id="hero-auc">—</strong>
+          <span class="hero-unit">통합 AUROC</span>
+          <span class="hero-sub"><span id="hero-eyes">—</span>안 · 교차검증 시험 예측 통합</span>
+        </div>
+      </aside>
+    </section>
+
+    <div id="load-error" class="error-message" hidden role="alert"></div>
+
+    <section id="cases" class="case-section" aria-labelledby="case-title">
+      <div class="section-head">
+        <div>
+          <h2 id="case-title">시험 사례로 따라가기</h2>
+          <p>저장된 교차검증 점수를 비교하고, 같은 눈의 실제 추적 결과를 확인하세요.</p>
+        </div>
+        <div id="case-tabs" class="case-tabs" role="group" aria-label="사례 선택"></div>
+      </div>
+      <div class="workspace">
+        <article class="scan panel" aria-labelledby="scan-heading">
+          <div class="panel-top">
+            <div>
+              <p class="eyebrow">첫 방문 입력</p>
+              <h3 id="scan-heading">시신경유두 주변 ROI</h3>
+            </div>
+            <span id="case-side" class="side-label"></span>
+          </div>
+          <figure>
+            <div class="scan-stage">
+              <img id="case-image" alt="선택한 사례의 첫 방문 안저 ROI" decoding="async">
+            </div>
+            <figcaption><span id="scan-case">사례</span><span>GRaPE 안저 ROI</span></figcaption>
+          </figure>
+        </article>
+
+        <article class="prediction panel" aria-labelledby="prediction-heading">
+          <div class="panel-top">
+            <div>
+              <p class="eyebrow">저장된 시험 예측</p>
+              <h3 id="prediction-heading">모델별 위험 점수</h3>
+            </div>
+            <span class="side-label">기준 0.5</span>
+          </div>
+          <div id="score-list" class="score-list" role="group" aria-label="비교할 모델"></div>
+          <p id="prediction-note" class="prediction-note" aria-live="polite"></p>
+          <div class="reveal">
+            <div id="truth-prompt">
+              <span class="small-label">이후 추적 검사</span>
+              <p>선택한 모델의 예측과 PLR2 결과를 비교해 보세요.</p>
+            </div>
+            <button id="reveal-button" class="primary" type="button" aria-expanded="false" aria-controls="truth-result">추적 결과 보기</button>
+            <div id="truth-result" class="truth-result" hidden role="status" aria-live="polite">
+              <span class="small-label">이후 추적 검사 · PLR2</span>
+              <strong id="truth-label"></strong>
+              <p id="truth-explain"></p>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="micro-note">선택 사례는 최종 모델의 네 가지 결과 유형을 설명합니다. 전체 성능은 모든 시험 눈을 합쳐 계산했습니다.</p>
+    </section>
+
+    <section id="live-roi" class="upload-section" aria-labelledby="upload-title">
+      <div class="section-head">
+        <div>
+          <h2 id="upload-title">새 ROI 사진으로 예측하기</h2>
+          <p>시신경유두가 들어오도록 미리 잘라낸 첫 방문 안저사진을 선택하세요.</p>
+        </div>
+      </div>
+      <div class="workspace">
+        <article class="scan panel upload-scan" aria-labelledby="upload-preview-title">
+          <div class="panel-top">
+            <div>
+              <p class="eyebrow">새 사진 입력</p>
+              <h3 id="upload-preview-title">ROI 미리보기</h3>
+            </div>
+          </div>
+          <div class="scan-stage upload-stage">
+            <p id="upload-placeholder">사진을 선택하면 이곳에 표시됩니다.</p>
+            <img id="upload-image" alt="선택한 시신경유두 주변 ROI 사진" hidden>
+          </div>
+        </article>
+        <article class="panel upload-controls" aria-labelledby="upload-model-title">
+          <div class="panel-top">
+            <div>
+              <p class="eyebrow">연구용 실시간 시연</p>
+              <h3 id="upload-model-title">ROI 영상 전용 모델</h3>
+            </div>
+          </div>
+          <form id="upload-form">
+            <label for="upload-file">시신경유두 주변 사진</label>
+            <input id="upload-file" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="upload-help">
+            <p id="upload-help" class="micro-note">JPG, PNG, WebP · 최대 8 MB. 전체 안저사진은 ROI를 잘라서 선택해 주세요.</p>
+            <p id="upload-message" class="upload-message" role="status" hidden></p>
+            <div class="upload-actions">
+              <button id="upload-run" class="primary" type="submit" disabled>진행 점수 계산</button>
+              <button id="upload-clear" class="secondary" type="button" disabled>사진 지우기</button>
+            </div>
+          </form>
+          <div class="upload-connection">
+            <p id="upload-status" class="micro-note" role="status"></p>
+            <button id="upload-retry" class="secondary" type="button" hidden>연결 다시 확인</button>
+          </div>
+          <div id="upload-result" class="upload-result" role="status" hidden>
+            <div class="upload-value">
+              <span class="small-label">모델 진행 점수</span>
+              <strong id="upload-score"></strong>
+              <span class="side-label" id="upload-label"></span>
+            </div>
+            <span class="score-track" aria-hidden="true"><span class="score-fill" id="upload-bar"></span></span>
+            <p id="upload-model" class="micro-note"></p>
+          </div>
+          <p class="scope-note upload-scope">선택한 사진은 이 컴퓨터에서 처리됩니다. 결과는 시연용 모델 점수입니다. 전체 성능에 표시된 AUROC 0.685는 첫 방문 시야검사를 포함한 결합 모델의 값입니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="results" class="result-section" aria-labelledby="result-title">
+      <div class="section-head">
+        <div>
+          <h2 id="result-title">전체 시험 성능</h2>
+          <p id="cohort-line"></p>
+        </div>
+        <div class="metric-tabs" role="group" aria-label="비교 지표 선택">
+          <button type="button" data-metric="auroc" aria-pressed="true">AUROC</button>
+          <button type="button" data-metric="ap" aria-pressed="false">평균정밀도</button>
+        </div>
+      </div>
+      <div class="results-grid">
+        <article class="panel chart-panel" aria-label="모델별 통합 성능 차트">
+          <div id="metric-chart" class="metric-chart" aria-live="polite"></div>
+          <p id="metric-description" class="micro-note"></p>
+        </article>
+        <article class="panel confusion-panel" aria-labelledby="confusion-title">
+          <p class="eyebrow">최종 결합 · 기준 0.5</p>
+          <h3 id="confusion-title">실제 결과와 비교</h3>
+          <table class="matrix">
+            <caption class="sr-only">최종 모델의 혼동행렬</caption>
+            <thead><tr><th scope="col">실제 결과</th><th scope="col">진행 예측</th><th scope="col">비진행 예측</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">진행</th><td class="hit" id="cm-tp">—</td><td id="cm-fn">—</td></tr>
+              <tr><th scope="row">비진행</th><td class="incorrect" id="cm-fp">—</td><td id="cm-tn">—</td></tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+
+    <section id="design" class="design-section" aria-labelledby="design-title">
+      <div class="section-head">
+        <div>
+          <h2 id="design-title">예측과 검증의 시간 순서</h2>
+          <p>팀이 구현한 데이터 연결, 분류기 학습과 평가 절차입니다.</p>
+        </div>
+      </div>
+      <ol class="design-flow">
+        <li><strong>첫 방문 입력</strong><span>RETFound·FLAIR의 사진 특징과 같은 눈의 첫 시야검사를 연결했습니다.</span></li>
+        <li><strong>진행 점수 계산</strong><span>시험 환자를 제외한 훈련군에서만 표준화하고 로지스틱 회귀를 학습했습니다.</span></li>
+        <li><strong>이후 추적에서 확인</strong><span>시야 감도가 유의하게 내려간 지점이 두 곳 이상일 때 PLR2 진행으로 분류했습니다.</span></li>
+      </ol>
+      <p class="scope-note">시험 사례와 전체 성능은 같은 GRaPE 코호트의 반복 내부 검증에서 계산했습니다. 모델 점수는 연구 시연용이며 임상 진단이나 환자별 진행 확률로 사용하기에는 검증이 부족합니다.</p>
+    </section>
+  </main>
+  <footer class="frame footer">
+    <strong>Eye View</strong>
+    <a href="https://doi.org/10.6084/m9.figshare.c.6406319.v1" target="_blank" rel="noreferrer">GRaPE 데이터</a>
+    <a href="https://www.nature.com/articles/s41597-023-02424-4" target="_blank" rel="noreferrer">진행 기준과 데이터 논문</a>
+  </footer>
+  <noscript><p class="frame">이 사례 비교 화면을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+</body>
+</html>
